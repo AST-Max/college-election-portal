@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoteHub — College Election Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0f1f3d;
+      --navy-light: #1a3260;
+      --gold: #e8a020;
+      --gold-light: #f5c250;
+      --cream: #fdf8f0;
+      --text: #1a1a2e;
+      --muted: #6b7280;
+      --success-green: #059669;
+      --card-border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); }
+    h1,h2,h3,.display-font { font-family: 'Playfair Display', serif; }
+
+    /* NAV */
+    .navbar { background: var(--navy) !important; border-bottom: 3px solid var(--gold); padding: 12px 0; }
+    .navbar-brand { font-family: 'Playfair Display', serif; font-size: 22px; color: #fff !important; letter-spacing: 1px; }
+    .navbar-brand span { color: var(--gold); }
+    .nav-link { color: rgba(255,255,255,0.8) !important; font-size: 14px; font-weight: 500; padding: 6px 14px !important; border-radius: 6px; transition: all 0.2s; }
+    .nav-link:hover, .nav-link.active { color: #fff !important; background: rgba(255,255,255,0.1); }
+    .btn-nav-login { background: var(--gold) !important; color: var(--navy) !important; font-weight: 600; border: none; }
+    .btn-nav-login:hover { background: var(--gold-light) !important; }
+
+    /* PAGES */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* HERO */
+    .hero { background: var(--navy); color: white; padding: 80px 0 60px; position: relative; overflow: hidden; }
+    .hero::before { content: ''; position: absolute; top: -50%; right: -10%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(232,160,32,0.15) 0%, transparent 70%); border-radius: 50%; }
+    .hero-badge { display: inline-block; background: rgba(232,160,32,0.2); border: 1px solid rgba(232,160,32,0.5); color: var(--gold-light); border-radius: 20px; padding: 6px 16px; font-size: 13px; font-weight: 500; margin-bottom: 20px; }
+    .hero h1 { font-size: clamp(36px, 5vw, 58px); line-height: 1.15; margin-bottom: 16px; }
+    .hero h1 span { color: var(--gold); }
+    .hero p { font-size: 17px; color: rgba(255,255,255,0.75); max-width: 520px; line-height: 1.7; margin-bottom: 32px; }
+    .stat-pill { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 16px 24px; text-align: center; }
+    .stat-pill .num { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--gold); font-weight: 700; }
+    .stat-pill .lbl { font-size: 12px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+    /* CARDS */
+    .card { border: 1px solid var(--card-border); border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); transition: box-shadow 0.2s, transform 0.2s; }
+    .card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.1); transform: translateY(-2px); }
+
+    /* CANDIDATE CARD */
+    .candidate-card { cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+    .candidate-card.selected { border-color: var(--gold); background: #fffbf0; }
+    .candidate-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--navy); display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 26px; color: var(--gold); font-weight: 700; margin: 0 auto 12px; border: 3px solid var(--gold); }
+    .position-badge { background: var(--navy); color: var(--gold); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .vote-check { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; color: var(--navy); font-weight: 700; font-size: 14px; position: absolute; top: 12px; right: 12px; opacity: 0; transition: opacity 0.2s; }
+    .candidate-card.selected .vote-check { opacity: 1; }
+    .agenda-item { font-size: 13px; color: var(--muted); padding: 3px 0; border-left: 2px solid var(--gold); padding-left: 8px; margin: 4px 0; }
+
+    /* RESULT BARS */
+    .result-card { background: white; border-radius: 14px; border: 1px solid var(--card-border); padding: 20px; margin-bottom: 16px; }
+    .result-bar { height: 10px; border-radius: 10px; background: #f3f4f6; overflow: hidden; margin: 8px 0; }
+    .result-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--navy), var(--navy-light)); transition: width 1s ease; }
+    .result-fill.winner { background: linear-gradient(90deg, var(--gold), var(--gold-light)); }
+    .winner-crown { color: var(--gold); font-size: 18px; }
+
+    /* FORMS */
+    .form-control, .form-select { border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 11px 14px; font-size: 15px; font-family: 'DM Sans', sans-serif; transition: border-color 0.2s; }
+    .form-control:focus, .form-select:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(15,31,61,0.1); }
+    .form-label { font-weight: 500; font-size: 14px; color: var(--text); margin-bottom: 6px; }
+    .btn-primary-custom { background: var(--navy); color: white; border: none; border-radius: 10px; padding: 12px 28px; font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; transition: all 0.2s; cursor: pointer; }
+    .btn-primary-custom:hover { background: var(--navy-light); transform: translateY(-1px); }
+    .btn-gold { background: var(--gold); color: var(--navy); border: none; border-radius: 10px; padding: 12px 28px; font-size: 15px; font-weight: 700; font-family: 'DM Sans', sans-serif; transition: all 0.2s; cursor: pointer; }
+    .btn-gold:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+    /* AUTH PAGES */
+    .auth-container { min-height: 85vh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; }
+    .auth-card { background: white; border-radius: 20px; padding: 40px; width: 100%; max-width: 460px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); border: 1px solid var(--card-border); }
+    .auth-logo { width: 56px; height: 56px; background: var(--navy); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+
+    /* ADMIN PANEL */
+    .admin-sidebar { background: var(--navy); min-height: 100vh; padding: 24px 0; }
+    .sidebar-item { padding: 12px 24px; color: rgba(255,255,255,0.7); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; border-left: 3px solid transparent; }
+    .sidebar-item:hover, .sidebar-item.active { color: white; background: rgba(255,255,255,0.08); border-left-color: var(--gold); }
+    .sidebar-item i { margin-right: 10px; width: 18px; }
+    .admin-stat { background: white; border-radius: 12px; border: 1px solid var(--card-border); padding: 20px; }
+    .admin-stat .value { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 700; color: var(--navy); }
+    .admin-stat .label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* AUDIT LOG */
+    .audit-row { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+    .audit-row:last-child { border-bottom: none; }
+    .audit-action { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+    .action-vote { background: #d1fae5; color: #065f46; }
+    .action-admin { background: #dbeafe; color: #1e40af; }
+    .action-register { background: #fef3c7; color: #92400e; }
+
+    /* VOTE SUCCESS */
+    .success-container { text-align: center; padding: 60px 20px; }
+    .success-icon { width: 100px; height: 100px; border-radius: 50%; background: #d1fae5; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; font-size: 44px; }
+    .hash-box { background: #f8fafc; border: 1.5px dashed #d1d5db; border-radius: 10px; padding: 12px 16px; font-family: monospace; font-size: 13px; color: var(--muted); word-break: break-all; margin-top: 16px; }
+
+    /* TOAST */
+    .toast-custom { position: fixed; bottom: 24px; right: 24px; z-index: 9999; background: var(--navy); color: white; border-radius: 12px; padding: 14px 20px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); transform: translateY(80px); opacity: 0; transition: all 0.3s; max-width: 340px; }
+    .toast-custom.show { transform: translateY(0); opacity: 1; }
+    .toast-custom.success { border-left: 4px solid #10b981; }
+    .toast-custom.error { border-left: 4px solid #ef4444; }
+
+    /* SECTION TITLES */
+    .section-title { font-family: 'Playfair Display', serif; font-size: 30px; color: var(--navy); margin-bottom: 6px; }
+    .section-sub { color: var(--muted); font-size: 15px; margin-bottom: 32px; }
+    .section-divider { width: 60px; height: 3px; background: var(--gold); border-radius: 3px; margin: 12px 0 28px; }
+
+    /* ELECTION STATUS BANNER */
+    .status-banner { border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+    .status-banner.active-election { background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #065f46; }
+    .status-banner.inactive { background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b; }
+    .pulse { width: 10px; height: 10px; border-radius: 50%; background: #10b981; animation: pulse 2s infinite; flex-shrink: 0; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+
+    .tab-section { display: none; }
+    .tab-section.show { display: block; }
+    @media(max-width: 768px) { .admin-sidebar { min-height: auto; } }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="#" onclick="showPage('home')">Vote<span>Hub</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon" style="filter:invert(1)"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('home')"><i class="bi bi-house me-1"></i>Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('vote')"><i class="bi bi-check2-square me-1"></i>Vote</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('results')"><i class="bi bi-bar-chart me-1"></i>Results</a></li>
+      </ul>
+      <div class="d-flex gap-2" id="navAuth">
+        <button class="btn btn-outline-light btn-sm" onclick="showPage('login')">Login</button>
+        <button class="btn btn-nav-login btn-sm" onclick="showPage('register')">Register</button>
+      </div>
+      <div class="d-flex gap-2 align-items-center" id="navUser" style="display:none!important">
+        <span class="text-white-50 small" id="navUserName"></span>
+        <button class="btn btn-outline-light btn-sm" id="adminBtn" style="display:none" onclick="showPage('admin')"><i class="bi bi-shield me-1"></i>Admin</button>
+        <button class="btn btn-outline-danger btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ========== HOME PAGE ========== -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-lg-7">
+          <div class="hero-badge"><i class="bi bi-shield-check me-1"></i>Transparent & Tamper-Proof</div>
+          <h1>Your Vote.<br><span>Your Voice.</span><br>Your Future.</h1>
+          <p>A secure, transparent student election platform with real-time results, cryptographic vote verification, and a complete audit trail.</p>
+          <div class="d-flex gap-3 flex-wrap">
+            <button class="btn-gold" onclick="showPage('register')"><i class="bi bi-person-plus me-2"></i>Register to Vote</button>
+            <button class="btn-primary-custom" style="background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3)" onclick="showPage('results')"><i class="bi bi-bar-chart me-2"></i>Live Results</button>
+          </div>
+        </div>
+        <div class="col-lg-5 mt-5 mt-lg-0">
+          <div class="row g-3">
+            <div class="col-6"><div class="stat-pill"><div class="num" id="statVoters">3,240</div><div class="lbl">Registered Voters</div></div></div>
+            <div class="col-6"><div class="stat-pill"><div class="num" id="statVotes">0</div><div class="lbl">Votes Cast</div></div></div>
+            <div class="col-6"><div class="stat-pill"><div class="num" id="statCandidates">12</div><div class="lbl">Candidates</div></div></div>
+            <div class="col-6"><div class="stat-pill"><div class="num">6</div><div class="lbl">Positions</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container py-5">
+    <div class="row g-4 mb-5">
+      <div class="col-md-4">
+        <div class="card p-4 h-100">
+          <div style="width:48px;height:48px;background:#f0f4ff;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px">
+            <i class="bi bi-shield-lock text-primary fs-5"></i>
+          </div>
+          <h5 class="display-font">Secure Voting</h5>
+          <p class="text-muted small">Each vote is hashed with SHA-256. One student, one vote — enforced at the database level with unique indexing.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card p-4 h-100">
+          <div style="width:48px;height:48px;background:#fff8e6;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px">
+            <i class="bi bi-graph-up" style="color:var(--gold);font-size:20px"></i>
+          </div>
+          <h5 class="display-font">Live Results</h5>
+          <p class="text-muted small">Watch votes come in live with real-time result dashboards, position-wise breakdowns, and vote percentage charts.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card p-4 h-100">
+          <div style="width:48px;height:48px;background:#f0fdf4;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px">
+            <i class="bi bi-file-text" style="color:#059669;font-size:20px"></i>
+          </div>
+          <h5 class="display-font">Full Audit Trail</h5>
+          <p class="text-muted small">Every action logged — from voter registration to vote casting. Admins can export the complete audit log anytime.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row align-items-center g-5">
+      <div class="col-md-6">
+        <div class="section-title">How It Works</div>
+        <div class="section-divider"></div>
+        <div class="d-flex flex-column gap-3">
+          <div class="d-flex gap-3 align-items-start">
+            <div style="width:36px;height:36px;border-radius:50%;background:var(--navy);color:var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;flex-shrink:0">1</div>
+            <div><strong>Register</strong><p class="text-muted small mb-0">Create your account using your college email and roll number. Verified instantly.</p></div>
+          </div>
+          <div class="d-flex gap-3 align-items-start">
+            <div style="width:36px;height:36px;border-radius:50%;background:var(--navy);color:var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;flex-shrink:0">2</div>
+            <div><strong>Browse Candidates</strong><p class="text-muted small mb-0">Read each candidate's manifesto and agenda before deciding who to support.</p></div>
+          </div>
+          <div class="d-flex gap-3 align-items-start">
+            <div style="width:36px;height:36px;border-radius:50%;background:var(--navy);color:var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;flex-shrink:0">3</div>
+            <div><strong>Cast Your Vote</strong><p class="text-muted small mb-0">Select your candidate, confirm your choice. You receive a cryptographic vote receipt.</p></div>
+          </div>
+          <div class="d-flex gap-3 align-items-start">
+            <div style="width:36px;height:36px;border-radius:50%;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;flex-shrink:0">4</div>
+            <div><strong>See Live Results</strong><p class="text-muted small mb-0">Track results in real time as votes come in from across the campus.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card p-4" style="background:var(--navy);color:white;border:none">
+          <h5 class="display-font text-white mb-3">Election Status</h5>
+          <div id="homeElectionStatus">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <div class="pulse"></div>
+              <span style="color:#6ee7b7;font-weight:600;font-size:14px">Election is Live</span>
+            </div>
+          </div>
+          <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:16px;margin-top:8px">
+            <div class="d-flex justify-content-between mb-2">
+              <span style="color:rgba(255,255,255,0.6);font-size:13px">Voter turnout</span>
+              <span style="color:var(--gold);font-weight:600;font-size:13px" id="turnoutPct">0%</span>
+            </div>
+            <div style="height:8px;background:rgba(255,255,255,0.1);border-radius:10px;overflow:hidden">
+              <div id="turnoutBar" style="height:100%;width:0%;background:var(--gold);border-radius:10px;transition:width 1s ease"></div>
+            </div>
+          </div>
+          <button class="btn-gold mt-4 w-100" onclick="showPage('vote')">Cast Your Vote Now <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== REGISTER PAGE ========== -->
+<div id="page-register" class="page">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo"><i class="bi bi-person-plus text-white fs-4"></i></div>
+      <h2 class="display-font text-center mb-1" style="font-size:26px">Create Account</h2>
+      <p class="text-center text-muted small mb-4">Register to participate in the election</p>
+      <form id="registerForm">
+        <div class="row g-3">
+          <div class="col-12"><label class="form-label">Full Name</label>
+            <input type="text" class="form-control" id="regName" placeholder="Enter your full name" required /></div>
+          <div class="col-md-6"><label class="form-label">Email</label>
+            <input type="email" class="form-control" id="regEmail" placeholder="college@email.com" required /></div>
+          <div class="col-md-6"><label class="form-label">Roll Number</label>
+            <input type="text" class="form-control" id="regRoll" placeholder="e.g. CSE2021001" required /></div>
+          <div class="col-md-6"><label class="form-label">Department</label>
+            <select class="form-select" id="regDept" required>
+              <option value="">Select department</option>
+              <option>CSE</option><option>ECE</option><option>ME</option>
+              <option>CE</option><option>EE</option><option>IT</option><option>MCA</option>
+            </select></div>
+          <div class="col-md-6"><label class="form-label">Year</label>
+            <select class="form-select" id="regYear" required>
+              <option value="">Select year</option>
+              <option value="1">1st Year</option><option value="2">2nd Year</option>
+              <option value="3">3rd Year</option><option value="4">4th Year</option>
+            </select></div>
+          <div class="col-12"><label class="form-label">Password</label>
+            <input type="password" class="form-control" id="regPass" placeholder="Min 6 characters" required /></div>
+          <div class="col-12"><button type="submit" class="btn-primary-custom w-100">Register <i class="bi bi-arrow-right ms-1"></i></button></div>
+        </div>
+      </form>
+      <p class="text-center text-muted small mt-3">Already registered? <a href="#" style="color:var(--navy);font-weight:600" onclick="showPage('login')">Login here</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== LOGIN PAGE ========== -->
+<div id="page-login" class="page">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo"><i class="bi bi-lock text-white fs-4"></i></div>
+      <h2 class="display-font text-center mb-1" style="font-size:26px">Welcome Back</h2>
+      <p class="text-center text-muted small mb-4">Login to cast your vote</p>
+      <form id="loginForm">
+        <div class="d-flex flex-column gap-3">
+          <div><label class="form-label">Email</label>
+            <input type="email" class="form-control" id="loginEmail" placeholder="your@email.com" required /></div>
+          <div><label class="form-label">Password</label>
+            <input type="password" class="form-control" id="loginPass" placeholder="Your password" required /></div>
+          <button type="submit" class="btn-primary-custom w-100">Login <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+      </form>
+      <p class="text-center text-muted small mt-3">New here? <a href="#" style="color:var(--navy);font-weight:600" onclick="showPage('register')">Register now</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== VOTE PAGE ========== -->
+<div id="page-vote" class="page">
+  <div class="container py-5">
+    <div class="section-title">Cast Your Vote</div>
+    <div class="section-divider"></div>
+    <div id="voteLoginWarning" class="alert alert-warning rounded-3 d-none">
+      <i class="bi bi-exclamation-triangle me-2"></i>Please <a href="#" onclick="showPage('login')" class="fw-bold">login</a> first to cast your vote.
+    </div>
+    <div id="voteAlreadyDone" class="d-none">
+      <div class="success-container">
+        <div class="success-icon">✅</div>
+        <h3 class="display-font">You've already voted!</h3>
+        <p class="text-muted">Your vote has been securely recorded. Check the live results below.</p>
+        <button class="btn-gold mt-3" onclick="showPage('results')"><i class="bi bi-bar-chart me-2"></i>See Live Results</button>
+      </div>
+    </div>
+    <div id="voteContent">
+      <div id="voteStatus" class="status-banner inactive d-none">
+        <i class="bi bi-x-circle"></i><span>Election is not active at the moment. Check back later.</span>
+      </div>
+      <div id="positionTabs" class="d-flex gap-2 flex-wrap mb-4"></div>
+      <div id="candidateGrid" class="row g-3 mb-4"></div>
+      <div id="voteConfirmSection" class="d-none">
+        <div class="card p-4" style="background:#fffbf0;border:2px solid var(--gold)">
+          <h5 class="display-font mb-2">Confirm Your Vote</h5>
+          <p class="text-muted small mb-3">You are about to vote for: <strong id="selectedCandidateName" class="text-dark"></strong> for the position of <strong id="selectedPosition" class="text-dark"></strong>. This action is <u>irreversible</u>.</p>
+          <div class="d-flex gap-2">
+            <button class="btn-gold" onclick="confirmVote()"><i class="bi bi-check-circle me-1"></i>Confirm & Submit Vote</button>
+            <button class="btn btn-outline-secondary" onclick="clearSelection()">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== RESULTS PAGE ========== -->
+<div id="page-results" class="page">
+  <div class="container py-5">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-2">
+      <div><div class="section-title">Live Results</div><div class="section-divider"></div></div>
+      <button class="btn btn-outline-secondary btn-sm" onclick="loadResults()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-6"><div class="admin-stat"><div class="value" id="resTotalVotes">—</div><div class="label">Total Votes Cast</div></div></div>
+      <div class="col-md-3 col-6"><div class="admin-stat"><div class="value" id="resTotalCandidates">—</div><div class="label">Candidates</div></div></div>
+    </div>
+    <div id="resultsContainer"></div>
+  </div>
+</div>
+
+<!-- ========== VOTE SUCCESS PAGE ========== -->
+<div id="page-success" class="page">
+  <div class="container py-5">
+    <div class="success-container">
+      <div class="success-icon">🗳️</div>
+      <h2 class="display-font">Vote Cast Successfully!</h2>
+      <p class="text-muted">Your vote has been securely recorded and added to the audit trail.</p>
+      <div class="hash-box" id="voteHashDisplay"></div>
+      <p class="text-muted small mt-2">Save this hash — it's your cryptographic proof of vote.</p>
+      <div class="d-flex gap-3 justify-content-center mt-4 flex-wrap">
+        <button class="btn-gold" onclick="showPage('results')"><i class="bi bi-bar-chart me-2"></i>See Live Results</button>
+        <button class="btn-primary-custom" onclick="showPage('home')"><i class="bi bi-house me-2"></i>Home</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ADMIN PAGE ========== -->
+<div id="page-admin" class="page">
+  <div class="row g-0">
+    <div class="col-md-2 admin-sidebar">
+      <div class="px-4 py-3 mb-2" style="border-bottom:1px solid rgba(255,255,255,0.1)">
+        <div style="color:var(--gold);font-family:'Playfair Display',serif;font-size:16px">Admin Panel</div>
+        <div style="color:rgba(255,255,255,0.4);font-size:12px" id="adminNameDisplay"></div>
+      </div>
+      <div class="sidebar-item active" onclick="showTab('dashboard')"><i class="bi bi-grid"></i>Dashboard</div>
+      <div class="sidebar-item" onclick="showTab('candidates')"><i class="bi bi-people"></i>Candidates</div>
+      <div class="sidebar-item" onclick="showTab('election')"><i class="bi bi-toggle-on"></i>Election Control</div>
+      <div class="sidebar-item" onclick="showTab('audit')"><i class="bi bi-file-text"></i>Audit Log</div>
+    </div>
+    <div class="col-md-10 p-4" style="background:#f8fafc;min-height:100vh">
+
+      <!-- Dashboard -->
+      <div id="tab-dashboard" class="tab-section show">
+        <h4 class="display-font mb-4">Dashboard Overview</h4>
+        <div class="row g-3 mb-4">
+          <div class="col-md-3 col-6"><div class="admin-stat"><div class="value" id="adTotalVotes">—</div><div class="label">Votes Cast</div></div></div>
+          <div class="col-md-3 col-6"><div class="admin-stat"><div class="value" id="adCandidates">—</div><div class="label">Candidates</div></div></div>
+          <div class="col-md-3 col-6"><div class="admin-stat"><div class="value" id="adStatus" style="font-size:18px;color:#059669">Live</div><div class="label">Election Status</div></div></div>
+          <div class="col-md-3 col-6"><div class="admin-stat"><div class="value" id="adTurnout">0%</div><div class="label">Voter Turnout</div></div></div>
+        </div>
+        <div class="card p-4">
+          <h6 class="display-font mb-3">Quick Results Preview</h6>
+          <div id="adminResultsPreview"></div>
+        </div>
+      </div>
+
+      <!-- Manage Candidates -->
+      <div id="tab-candidates" class="tab-section">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="display-font mb-0">Manage Candidates</h4>
+          <button class="btn-gold btn-sm" data-bs-toggle="collapse" data-bs-target="#addCandidateForm"><i class="bi bi-plus me-1"></i>Add Candidate</button>
+        </div>
+        <div class="collapse mb-4" id="addCandidateForm">
+          <div class="card p-4">
+            <h6 class="display-font mb-3">Add New Candidate</h6>
+            <form id="candidateForm">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label">Full Name</label><input type="text" class="form-control" id="cName" required /></div>
+                <div class="col-md-6"><label class="form-label">Roll Number</label><input type="text" class="form-control" id="cRoll" required /></div>
+                <div class="col-md-4"><label class="form-label">Department</label>
+                  <select class="form-select" id="cDept" required><option value="">Select</option><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option><option>EE</option><option>IT</option></select></div>
+                <div class="col-md-4"><label class="form-label">Year</label>
+                  <select class="form-select" id="cYear" required><option value="">Select</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option></select></div>
+                <div class="col-md-4"><label class="form-label">Position</label>
+                  <select class="form-select" id="cPosition" required><option value="">Select</option><option>President</option><option>Vice President</option><option>Secretary</option><option>Treasurer</option><option>Cultural Head</option><option>Sports Head</option></select></div>
+                <div class="col-12"><label class="form-label">Manifesto (max 500 chars)</label><textarea class="form-control" id="cManifesto" rows="3" maxlength="500" required></textarea></div>
+                <div class="col-12"><label class="form-label">Key Agenda Points (comma-separated)</label><input type="text" class="form-control" id="cAgenda" placeholder="e.g. Better WiFi, More events, Extended library hours" /></div>
+                <div class="col-12"><button type="submit" class="btn-primary-custom">Add Candidate</button></div>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div id="candidateList" class="row g-3"></div>
+      </div>
+
+      <!-- Election Control -->
+      <div id="tab-election" class="tab-section">
+        <h4 class="display-font mb-4">Election Control</h4>
+        <div class="card p-4 mb-4">
+          <h6 class="display-font mb-3">Election Settings</h6>
+          <div class="row g-3">
+            <div class="col-md-8"><label class="form-label">Election Title</label><input type="text" class="form-control" id="electionTitle" value="Student Council Election 2024" /></div>
+            <div class="col-md-6"><label class="form-label">Start Date</label><input type="datetime-local" class="form-control" id="electionStart" /></div>
+            <div class="col-md-6"><label class="form-label">End Date</label><input type="datetime-local" class="form-control" id="electionEnd" /></div>
+          </div>
+          <div class="d-flex gap-3 mt-4">
+            <button class="btn-gold" onclick="toggleElection(true)"><i class="bi bi-play-circle me-2"></i>Start Election</button>
+            <button class="btn-primary-custom" onclick="toggleElection(false)" style="background:#dc2626"><i class="bi bi-stop-circle me-2"></i>End Election</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Log -->
+      <div id="tab-audit" class="tab-section">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="display-font mb-0">Audit Log</h4>
+          <button class="btn btn-outline-secondary btn-sm" onclick="loadAuditLog()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        </div>
+        <div class="card p-0 overflow-hidden">
+          <div id="auditLogContainer"><div class="p-4 text-muted text-center">Loading audit log...</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-custom" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = '/api';
+let token = localStorage.getItem('token');
+let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+let selectedCandidateId = null;
+let selectedPositionName = null;
+let allCandidates = [];
+
+// ─── NAVIGATION ───────────────────────────────────────────────
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (page === 'vote') loadVotePage();
+  if (page === 'results') loadResults();
+  if (page === 'admin') { if (!currentUser || currentUser.role !== 'admin') { showPage('home'); return; } loadAdminDashboard(); }
+  if (page === 'audit') loadAuditLog();
+  window.scrollTo(0, 0);
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.tab-section').forEach(t => t.classList.remove('show'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('show');
+  event.target.classList.add('active');
+  if (tab === 'audit') loadAuditLog();
+  if (tab === 'candidates') loadCandidateList();
+  if (tab === 'dashboard') loadAdminDashboard();
+}
+
+function updateNav() {
+  if (currentUser) {
+    document.getElementById('navAuth').style.display = 'none';
+    document.getElementById('navUser').style.display = 'flex';
+    document.getElementById('navUserName').textContent = currentUser.name.split(' ')[0];
+    if (currentUser.role === 'admin') document.getElementById('adminBtn').style.display = 'inline-block';
+    else document.getElementById('adminBtn').style.display = 'none';
+  } else {
+    document.getElementById('navAuth').style.display = 'flex';
+    document.getElementById('navUser').style.display = 'none';
+  }
+}
+
+// ─── AUTH ──────────────────────────────────────────────────────
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { name: document.getElementById('regName').value, email: document.getElementById('regEmail').value, rollNumber: document.getElementById('regRoll').value.toUpperCase(), department: document.getElementById('regDept').value, year: parseInt(document.getElementById('regYear').value), password: document.getElementById('regPass').value };
+  try {
+    const res = await fetch(`${API}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) { token = data.token; currentUser = data.user; localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify(currentUser)); updateNav(); showToast('Registered successfully! Welcome, ' + data.user.name.split(' ')[0] + '!', 'success'); showPage('vote'); }
+    else showToast(data.message, 'error');
+  } catch { showToast('Server error. Make sure the backend is running.', 'error'); }
+});
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: document.getElementById('loginEmail').value, password: document.getElementById('loginPass').value }) });
+    const data = await res.json();
+    if (data.success) { token = data.token; currentUser = data.user; localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify(currentUser)); updateNav(); showToast('Welcome back, ' + data.user.name.split(' ')[0] + '!', 'success'); showPage(data.user.role === 'admin' ? 'admin' : 'vote'); }
+    else showToast(data.message, 'error');
+  } catch { showToast('Server error. Make sure the backend is running.', 'error'); }
+});
+
+function logout() {
+  token = null; currentUser = null;
+  localStorage.removeItem('token'); localStorage.removeItem('user');
+  updateNav(); showPage('home'); showToast('Logged out successfully.', 'success');
+}
+
+// ─── VOTE PAGE ────────────────────────────────────────────────
+async function loadVotePage() {
+  if (!currentUser) { document.getElementById('voteLoginWarning').classList.remove('d-none'); document.getElementById('voteContent').style.display = 'none'; document.getElementById('voteAlreadyDone').classList.add('d-none'); return; }
+  document.getElementById('voteLoginWarning').classList.add('d-none');
+  if (currentUser.hasVoted) { document.getElementById('voteContent').style.display = 'none'; document.getElementById('voteAlreadyDone').classList.remove('d-none'); return; }
+  document.getElementById('voteContent').style.display = 'block';
+  document.getElementById('voteAlreadyDone').classList.add('d-none');
+  try {
+    const res = await fetch(`${API}/candidates`);
+    const data = await res.json();
+    allCandidates = data.candidates || [];
+    const positions = [...new Set(allCandidates.map(c => c.position))];
+    const tabsEl = document.getElementById('positionTabs');
+    tabsEl.innerHTML = positions.map((p, i) => `<button class="btn ${i===0?'btn-dark':'btn-outline-secondary'} btn-sm rounded-pill" onclick="filterByPosition('${p}', this)">${p}</button>`).join('');
+    if (positions.length) filterByPosition(positions[0], tabsEl.firstChild);
+  } catch { showToast('Could not load candidates.', 'error'); }
+}
+
+function filterByPosition(position, btn) {
+  selectedPositionName = position;
+  document.querySelectorAll('#positionTabs button').forEach(b => { b.className = 'btn btn-outline-secondary btn-sm rounded-pill'; });
+  btn.className = 'btn btn-dark btn-sm rounded-pill';
+  clearSelection();
+  const filtered = allCandidates.filter(c => c.position === position);
+  document.getElementById('candidateGrid').innerHTML = filtered.map(c => `
+    <div class="col-md-4 col-sm-6">
+      <div class="card candidate-card p-3 h-100 position-relative" id="cc-${c._id}" onclick="selectCandidate('${c._id}', '${c.name}', '${c.position}')">
+        <div class="vote-check">✓</div>
+        <div class="candidate-avatar">${c.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+        <div class="text-center mb-2"><span class="position-badge">${c.position}</span></div>
+        <h6 class="text-center fw-bold mb-1">${c.name}</h6>
+        <div class="text-center text-muted small mb-2">${c.department} • Year ${c.year}</div>
+        <p class="text-muted small">${c.manifesto}</p>
+        ${c.agenda && c.agenda.length ? `<div class="mt-2">${c.agenda.slice(0,3).map(a=>`<div class="agenda-item">${a}</div>`).join('')}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function selectCandidate(id, name, position) {
+  document.querySelectorAll('.candidate-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('cc-' + id).classList.add('selected');
+  selectedCandidateId = id;
+  document.getElementById('selectedCandidateName').textContent = name;
+  document.getElementById('selectedPosition').textContent = position;
+  document.getElementById('voteConfirmSection').classList.remove('d-none');
+}
+
+function clearSelection() {
+  selectedCandidateId = null;
+  document.querySelectorAll('.candidate-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('voteConfirmSection').classList.add('d-none');
+}
+
+async function confirmVote() {
+  if (!selectedCandidateId) return;
+  try {
+    const res = await fetch(`${API}/votes/cast`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ candidateId: selectedCandidateId }) });
+    const data = await res.json();
+    if (data.success) {
+      currentUser.hasVoted = true;
+      localStorage.setItem('user', JSON.stringify(currentUser));
+      document.getElementById('voteHashDisplay').textContent = '🔐 Vote Hash: ' + data.voteHash;
+      showPage('success');
+    } else showToast(data.message, 'error');
+  } catch { showToast('Server error while casting vote.', 'error'); }
+}
+
+// ─── RESULTS ─────────────────────────────────────────────────
+async function loadResults() {
+  try {
+    const res = await fetch(`${API}/votes/results`);
+    const data = await res.json();
+    document.getElementById('resTotalVotes').textContent = data.totalVotes || 0;
+    const allC = Object.values(data.results || {}).flat();
+    document.getElementById('resTotalCandidates').textContent = allC.length;
+    const container = document.getElementById('resultsContainer');
+    if (!Object.keys(data.results || {}).length) { container.innerHTML = '<div class="text-center text-muted py-5">No results yet. Voting has not started.</div>'; return; }
+    container.innerHTML = Object.entries(data.results).map(([pos, candidates]) => {
+      const maxVotes = Math.max(...candidates.map(c => c.voteCount), 1);
+      const total = candidates.reduce((s, c) => s + c.voteCount, 0) || 1;
+      return `<div class="mb-4"><h5 class="display-font mb-3">${pos}</h5><div class="row g-3">${candidates.map((c, i) => `
+        <div class="col-md-6">
+          <div class="result-card">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex align-items-center gap-2">
+                ${i===0?'<span class="winner-crown">👑</span>':''}
+                <span class="fw-600">${c.name}</span>
+                <span class="badge bg-secondary" style="font-size:11px;font-weight:400">${c.department}</span>
+              </div>
+              <span class="fw-bold">${c.voteCount} <span class="text-muted" style="font-size:12px;font-weight:400">(${Math.round(c.voteCount/total*100)}%)</span></span>
+            </div>
+            <div class="result-bar"><div class="result-fill ${i===0?'winner':''}" style="width:${Math.round(c.voteCount/maxVotes*100)}%"></div></div>
+          </div>
+        </div>`).join('')}</div></div>`;
+    }).join('');
+  } catch { document.getElementById('resultsContainer').innerHTML = '<div class="text-center text-muted py-5">Could not load results. Make sure the backend is running.</div>'; }
+}
+
+// ─── ADMIN ────────────────────────────────────────────────────
+async function loadAdminDashboard() {
+  if (!currentUser) return;
+  document.getElementById('adminNameDisplay').textContent = currentUser.name;
+  try {
+    const res = await fetch(`${API}/votes/results`);
+    const data = await res.json();
+    document.getElementById('adTotalVotes').textContent = data.totalVotes || 0;
+    const allC = Object.values(data.results || {}).flat();
+    document.getElementById('adCandidates').textContent = allC.length;
+    document.getElementById('adTurnout').textContent = data.totalVotes ? Math.round(data.totalVotes / 3240 * 100) + '%' : '0%';
+    document.getElementById('adStatus').textContent = data.settings && data.settings.isActive ? 'Live 🟢' : 'Paused 🔴';
+    const preview = document.getElementById('adminResultsPreview');
+    preview.innerHTML = Object.entries(data.results || {}).slice(0, 3).map(([pos, cands]) =>
+      `<div class="mb-3"><div class="fw-500 small text-muted mb-2 text-uppercase" style="letter-spacing:1px">${pos}</div>${cands.slice(0,2).map(c =>
+        `<div class="d-flex justify-content-between align-items-center mb-1"><span class="small">${c.name}</span><strong class="small">${c.voteCount} votes</strong></div>
+         <div class="result-bar mb-2"><div class="result-fill" style="width:${Math.round(c.voteCount/Math.max(...cands.map(x=>x.voteCount),1)*100)}%"></div></div>`).join('')}</div>`).join('') || '<p class="text-muted small">No data yet.</p>';
+  } catch {}
+}
+
+async function loadCandidateList() {
+  try {
+    const res = await fetch(`${API}/candidates`);
+    const data = await res.json();
+    document.getElementById('candidateList').innerHTML = (data.candidates || []).map(c => `
+      <div class="col-md-4 col-sm-6">
+        <div class="card p-3">
+          <div class="d-flex justify-content-between align-items-start">
+            <div><strong>${c.name}</strong><br><span class="text-muted small">${c.position} • ${c.department}</span></div>
+            <button class="btn btn-outline-danger btn-sm" onclick="removeCandidate('${c._id}')"><i class="bi bi-trash"></i></button>
+          </div>
+          <p class="text-muted small mt-2 mb-1">${c.manifesto.slice(0, 80)}...</p>
+          <span class="badge" style="background:var(--navy);color:var(--gold)">${c.voteCount} votes</span>
+        </div>
+      </div>`).join('') || '<div class="col-12 text-muted">No candidates added yet.</div>';
+  } catch {}
+}
+
+document.getElementById('candidateForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { name: document.getElementById('cName').value, rollNumber: document.getElementById('cRoll').value.toUpperCase(), department: document.getElementById('cDept').value, year: parseInt(document.getElementById('cYear').value), position: document.getElementById('cPosition').value, manifesto: document.getElementById('cManifesto').value, agenda: document.getElementById('cAgenda').value.split(',').map(a => a.trim()).filter(Boolean) };
+  try {
+    const res = await fetch(`${API}/candidates`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) { showToast('Candidate added!', 'success'); e.target.reset(); loadCandidateList(); }
+    else showToast(data.message, 'error');
+  } catch { showToast('Server error.', 'error'); }
+});
+
+async function removeCandidate(id) {
+  if (!confirm('Remove this candidate?')) return;
+  try {
+    const res = await fetch(`${API}/candidates/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+    const data = await res.json();
+    if (data.success) { showToast('Candidate removed.', 'success'); loadCandidateList(); }
+    else showToast(data.message, 'error');
+  } catch {}
+}
+
+async function toggleElection(active) {
+  try {
+    const body = { isActive: active, title: document.getElementById('electionTitle').value, startDate: document.getElementById('electionStart').value, endDate: document.getElementById('electionEnd').value };
+    const res = await fetch(`${API}/votes/settings`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) showToast(active ? 'Election started!' : 'Election ended.', 'success');
+    else showToast(data.message, 'error');
+  } catch { showToast('Server error.', 'error'); }
+}
+
+async function loadAuditLog() {
+  try {
+    const res = await fetch(`${API}/votes/audit`, { headers: { 'Authorization': 'Bearer ' + token } });
+    const data = await res.json();
+    const actionClass = { VOTE_CAST: 'action-vote', ADMIN_LOGIN: 'action-admin', USER_REGISTERED: 'action-register' };
+    document.getElementById('auditLogContainer').innerHTML = (data.logs || []).map(log => `
+      <div class="audit-row d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+          <span class="audit-action ${actionClass[log.action] || 'action-register'}">${log.action.replace(/_/g, ' ')}</span>
+          <span class="ms-2 small text-muted">${log.details || ''}</span>
+        </div>
+        <div class="text-muted small">${new Date(log.timestamp).toLocaleString()}</div>
+      </div>`).join('') || '<div class="p-4 text-muted text-center">No audit logs yet.</div>';
+  } catch { document.getElementById('auditLogContainer').innerHTML = '<div class="p-4 text-muted text-center">Login as admin to view logs.</div>'; }
+}
+
+// ─── TOAST ────────────────────────────────────────────────────
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast-custom ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+updateNav();
+</script>
+</body>
+</html>
